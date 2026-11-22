@@ -34,6 +34,28 @@ def _user(email, roles):
 	return email
 
 
+def _ensure_fiscal_year(company):
+	"""Payments post today. A shared test site's fiscal years needn't cover
+	today for whichever company has a bank account - found 2026-11-19, when
+	_Test Company had 2025 and 2027 but no 2026."""
+	from erpnext.accounts.utils import FiscalYearError, get_fiscal_year
+	from frappe.utils import getdate
+
+	try:
+		get_fiscal_year(getdate(), company=company)
+	except FiscalYearError:
+		year = getdate().year
+		frappe.get_doc(
+			{
+				"doctype": "Fiscal Year",
+				"year": f"Petty Cash Test {company} {year}",
+				"year_start_date": f"{year}-01-01",
+				"year_end_date": f"{year}-12-31",
+				"companies": [{"company": company}],
+			}
+		).insert(ignore_permissions=True)
+
+
 class TestPettyCash(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
@@ -53,6 +75,7 @@ class TestPettyCash(IntegrationTestCase):
 		)
 		if not (self.expense and self.bank):
 			self.skipTest("needs an expense account and a bank account")
+		_ensure_fiscal_year(self.company)
 		_user(REQUESTER, ["Stock User"])  # any staff role: desk users can request
 		_user(APPROVER, ["Accounts User"])
 		self.account = petty_cash.petty_cash_account(self.company)

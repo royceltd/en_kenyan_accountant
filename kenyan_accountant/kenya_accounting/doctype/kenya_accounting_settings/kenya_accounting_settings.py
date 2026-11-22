@@ -8,6 +8,7 @@ from frappe.model.document import Document
 from kenyan_accountant.cost_price_list import fill_cost_price_list, validate_cost_price_list
 from kenyan_accountant.setup.accounts import create_core_tax_accounts
 from kenyan_accountant.setup.pricing import apply_pricing_profile
+from kenyan_accountant.setup.tax_rows import ensure_default_tax_templates, stop_item_templates_adding_tax_rows
 from kenyan_accountant.setup.vat import (
 	add_non_recoverable_row,
 	create_item_tax_templates,
@@ -84,6 +85,11 @@ class KenyaAccountingSettings(Document):
 		# one, competes with the templates just created above - disable it so
 		# the accountant isn't left choosing between two "defaults".
 		disabled_defaults = disable_erpnext_default_kenya_tax_templates(self.company)
+
+		# VAT rows only from the document's template, and a default template to
+		# bring them - see setup/tax_rows.py (double VAT found 2026-11-18).
+		stop_item_templates_adding_tax_rows()
+		ensure_default_tax_templates(self)
 
 		if self.setup_status == "Not Started":
 			self.setup_status = "Draft Configuration"
