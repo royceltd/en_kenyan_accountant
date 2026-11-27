@@ -104,8 +104,11 @@ doc_events = {
 # app_include_js = "/assets/kenyan_accountant/js/kenyan_accountant.js"
 
 # include js, css files in header of web template
-# web_include_css = "/assets/kenyan_accountant/css/kenyan_accountant.css"
+# Login page branding: only matches under body.royce-login (see login_page.py).
+web_include_css = "/assets/kenyan_accountant/css/login_page.css"
 # web_include_js = "/assets/kenyan_accountant/js/kenyan_accountant.js"
+
+update_website_context = "kenyan_accountant.login_page.update_website_context"
 
 # include custom scss in every website theme (without file extension ".scss")
 # website_theme_scss = "kenyan_accountant/public/scss/website"
