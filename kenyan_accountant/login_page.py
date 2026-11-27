@@ -35,11 +35,16 @@ def update_website_context(context):
 		return None
 
 	try:
-		settings = get_settings()
+		return branding(context)
 	except Exception:
 		# Branding must never stop anyone signing in: fall back to Frappe's page.
 		frappe.log_error(title="Login page branding")
 		return None
+
+
+def branding(context):
+	"""The context values that brand the login page; None when switched off."""
+	settings = get_settings()
 	if not settings:
 		return None
 

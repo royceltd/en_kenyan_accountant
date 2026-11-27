@@ -100,5 +100,7 @@ class TestLoginPage(IntegrationTestCase):
 		self.assertEqual(login_page.initials("<>"), "?")
 
 	def test_an_error_never_blocks_sign_in(self):
-		with patch.object(login_page, "get_settings", side_effect=Exception("boom")):
-			self.assertIsNone(render())
+		# Any step can fail, not just reading the config: each falls back to Frappe's page.
+		for step in ("get_settings", "default_company", "has_own_logo", "monogram", "css_string"):
+			with self.subTest(step=step), patch.object(login_page, step, side_effect=Exception("boom")):
+				self.assertIsNone(render({"powered_by": "x"}))
