@@ -84,15 +84,32 @@ class TestLoginPage(IntegrationTestCase):
 		self.assertEqual(login_page.ink_for("#fde047"), "#111827")
 
 	def test_monogram_when_no_logo_is_set(self):
-		with patch.object(login_page, "has_own_logo", return_value=False):
+		with patch.object(login_page, "own_logo", return_value=""):
 			values = render({"name": "Mwangaza Traders Ltd"})
 		svg = base64.b64decode(values["logo"].split(",", 1)[1]).decode()
 		self.assertIn(">MT</text>", svg)
 
-	def test_own_logo_is_kept(self):
-		with patch.object(login_page, "has_own_logo", return_value=True):
+	def test_own_logo_is_used(self):
+		with patch.object(login_page, "own_logo", return_value="/files/acme.png"):
 			values = render({"name": "X"})
-		self.assertNotIn("logo", values)
+		self.assertEqual(values["logo"], "/files/acme.png")
+
+	def test_platform_logo_is_not_the_clients(self):
+		# Provisioning puts the brand logo in both settings; a client's upload wins over it.
+		brand = "/files/brand-logo-a57282959925.png"
+		cases = [
+			((brand, brand), ""),
+			(("/files/lick.jpg", brand), "/files/lick.jpg"),  # desk logo uploaded
+			((brand, "/files/site.png"), "/files/site.png"),  # website logo uploaded
+			((None, None), ""),
+		]
+		for (navbar, website), expected in cases:
+			with (
+				self.subTest(navbar=navbar, website=website),
+				patch.object(frappe, "get_cached_value", return_value=navbar),
+				patch.object(frappe, "get_website_settings", return_value=website),
+			):
+				self.assertEqual(login_page.own_logo(), expected)
 
 	def test_initials_skip_company_suffixes(self):
 		self.assertEqual(login_page.initials("Acme Ltd"), "A")
@@ -101,6 +118,6 @@ class TestLoginPage(IntegrationTestCase):
 
 	def test_an_error_never_blocks_sign_in(self):
 		# Any step can fail, not just reading the config: each falls back to Frappe's page.
-		for step in ("get_settings", "default_company", "has_own_logo", "monogram", "css_string"):
+		for step in ("get_settings", "default_company", "own_logo", "monogram", "css_string"):
 			with self.subTest(step=step), patch.object(login_page, step, side_effect=Exception("boom")):
 				self.assertIsNone(render({"powered_by": "x"}))

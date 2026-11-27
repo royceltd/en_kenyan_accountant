@@ -15,8 +15,9 @@ Every site gets it with no setup. Optional overrides, in site_config.json:
         "off": true                 # Frappe's own login page instead
     }
 
-The logo is Website Settings > App Logo when set, else a monogram of the name's
-initials (never the ERPNext logo). Nothing here names the platform (ADR-021).
+The logo is the client's own (Navbar Settings or Website Settings > App Logo), else a
+monogram of the name's initials. The platform's brand logo, which provisioning puts in
+both settings (/files/brand-logo-<hash>.png), doesn't count as the client's own. Nothing here names the platform (ADR-021).
 The CSS lives in public/css/login_page.css and only matches under body.royce-login.
 """
 
@@ -62,8 +63,7 @@ def branding(context):
 		"body_class": f"{context.get('body_class') or ''} royce-login".strip(),
 		"colocated_css": f"{context.get('colocated_css') or ''}\n{root}".strip(),
 	}
-	if not has_own_logo():
-		values["logo"] = monogram(settings["name"], settings["accent"])
+	values["logo"] = own_logo() or monogram(settings["name"], settings["accent"])
 	return values
 
 
@@ -93,12 +93,19 @@ def default_company():
 	return text(company)
 
 
-def has_own_logo():
-	"""True when someone has set a logo on this site (not just an app's default logo)."""
-	return bool(
-		frappe.get_website_settings("app_logo")
-		or frappe.get_cached_value("Navbar Settings", "Navbar Settings", "app_logo")
-	)
+PLATFORM_LOGO_PREFIX = "/files/brand-logo-"
+
+
+def own_logo():
+	"""The logo the client set (desk first, then website), or "" when there is only the
+	platform's brand logo or none."""
+	for logo in (
+		frappe.get_cached_value("Navbar Settings", "Navbar Settings", "app_logo"),
+		frappe.get_website_settings("app_logo"),
+	):
+		if isinstance(logo, str) and logo.strip() and not logo.startswith(PLATFORM_LOGO_PREFIX):
+			return logo.strip()
+	return ""
 
 
 def text(value, limit=140):
