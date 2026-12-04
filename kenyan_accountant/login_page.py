@@ -12,8 +12,15 @@ Every site gets it with no setup. Optional overrides, in site_config.json:
         "name": "Acme Traders Ltd", # defaults to the site's default Company
         "accent": "#0b6fd6",        # button and highlight colour, #rrggbb
         "powered_by": "...",        # one small line under the card, when set
+        "portal_url": "https://...", # a separate portal for everyone who isn't staff
+        "portal_note": "...",       # what the note under the form says (has a default)
         "off": true                 # Frappe's own login page instead
     }
+
+When the site has a separate portal (portal_url, else the royce_portal_url the portal link
+already uses), only staff sign in here: the heading says "Staff sign-in" and a note under the
+form sends everyone else to the portal. That note is the one piece of markup added; if Frappe's
+page changes, it sits under the card instead of inside it.
 
 The logo is the client's own (Navbar Settings or Website Settings > App Logo), else a
 monogram of the name's initials. The platform's brand logo, which provisioning puts in
@@ -25,6 +32,8 @@ import base64
 import re
 
 import frappe
+from frappe import _
+from frappe.utils import escape_html
 
 DEFAULT_ACCENT = "#0b2d52"
 HEX_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -57,12 +66,17 @@ def branding(context):
 		css_vars["--royce-name"] = css_string(settings["name"])
 	if settings["powered_by"]:
 		css_vars["--royce-powered-by"] = css_string(settings["powered_by"])
+	if settings["portal_url"]:
+		css_vars["--royce-heading"] = css_string(_("Staff sign-in"))
 	root = ":root{" + "".join(f"{k}:{v};" for k, v in css_vars.items()) + "}"
 
+	body_class = "royce-login royce-staff-login" if settings["portal_url"] else "royce-login"
 	values = {
-		"body_class": f"{context.get('body_class') or ''} royce-login".strip(),
+		"body_class": f"{context.get('body_class') or ''} {body_class}".strip(),
 		"colocated_css": f"{context.get('colocated_css') or ''}\n{root}".strip(),
 	}
+	if settings["portal_url"]:
+		values["body_include"] = (context.get("body_include") or "") + portal_note(settings)
 	values["logo"] = own_logo() or monogram(settings["name"], settings["accent"])
 	return values
 
@@ -83,7 +97,32 @@ def get_settings():
 		"name": text(conf.get("name")) or default_company(),
 		"accent": accent.lower(),
 		"powered_by": text(conf.get("powered_by")),
+		"portal_url": web_address(conf.get("portal_url") or frappe.local.conf.get("royce_portal_url")),
+		"portal_note": text(conf.get("portal_note"), limit=200),
 	}
+
+
+def web_address(value):
+	"""An http(s) address with nothing that could break out of an attribute, or ""."""
+	value = text(value, limit=300).rstrip("/")
+	if not re.match(r"^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$", value):
+		return ""
+	return value
+
+
+def portal_note(settings):
+	"""Under the sign-in form: "Not staff?" and a link to the portal."""
+	note = escape_html(settings["portal_note"] or _("Everyone else signs in on the portal."))
+	return (
+		'<div class="royce-portal-note" hidden>'
+		f'<p class="royce-portal-note-title">{escape_html(_("Not staff?"))}</p>'
+		f"<p>{note}</p>"
+		f'<a href="{settings["portal_url"]}/">{escape_html(_("Go to the portal"))} &rarr;</a>'
+		"</div>"
+		"<script>(function(){var n=document.querySelector('.royce-portal-note');"
+		"var c=document.querySelector('section.for-login .page-card');"
+		"if(n){if(c)c.appendChild(n);n.hidden=false;}})();</script>"
+	)
 
 
 def default_company():

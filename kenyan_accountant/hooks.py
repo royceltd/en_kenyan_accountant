@@ -38,8 +38,15 @@ doctype_js = {"Payment Entry": "public/js/payment_entry.js"}
 page_js = {"point-of-sale": "public/js/pos_discount_guard.js"}
 
 # "Finish setting up your documents" checklist (setup_checklist.py).
-app_include_js = "/assets/kenyan_accountant/js/kenya_setup.js"
-extend_bootinfo = "kenyan_accountant.setup_checklist.extend_bootinfo"
+app_include_js = [
+	"/assets/kenyan_accountant/js/kenya_setup.js",
+	# System Settings > Idle Screen Lock (minutes): screen_lock.py
+	"/assets/kenyan_accountant/js/screen_lock.js",
+]
+extend_bootinfo = [
+	"kenyan_accountant.setup_checklist.extend_bootinfo",
+	"kenyan_accountant.screen_lock.extend_bootinfo",
+]
 
 # Used by the print formats (printing.py).
 jinja = {

@@ -82,6 +82,42 @@ body.royce-login .page_content::after {
 	color: var(--royce-muted);
 }
 
+/* With a separate portal, only staff sign in here (login_page.py adds royce-staff-login).
+ * Frappe's heading text is swapped for --royce-heading, the same way the name is shown. */
+body.royce-staff-login section.for-login .page-card-head h4,
+body.royce-staff-login section.for-email-login .page-card-head h4 {
+	font-size: 0;
+}
+
+body.royce-staff-login section.for-login .page-card-head h4::after,
+body.royce-staff-login section.for-email-login .page-card-head h4::after {
+	content: var(--royce-heading);
+	font-size: 17px;
+}
+
+/* "Not staff?" and the link to the portal, under the form. */
+body.royce-login .royce-portal-note {
+	margin-top: 24px;
+	padding-top: 16px;
+	border-top: 1px solid #e7e5e4;
+	font-size: 13px;
+	color: var(--royce-muted);
+}
+
+body.royce-login .royce-portal-note p {
+	margin: 0 0 6px;
+}
+
+body.royce-login .royce-portal-note .royce-portal-note-title {
+	font-weight: 600;
+	color: var(--royce-ink);
+}
+
+body.royce-login .royce-portal-note a {
+	color: var(--royce-accent);
+	font-weight: 600;
+}
+
 /* ---- Fields and buttons ----------------------------------------------------------- */
 
 body.royce-login .page-card .page-card-body input[type="text"],

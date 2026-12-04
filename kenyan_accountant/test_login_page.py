@@ -121,3 +121,40 @@ class TestLoginPage(IntegrationTestCase):
 		for step in ("get_settings", "default_company", "own_logo", "monogram", "css_string"):
 			with self.subTest(step=step), patch.object(login_page, step, side_effect=Exception("boom")):
 				self.assertIsNone(render({"powered_by": "x"}))
+
+
+class TestStaffLogin(IntegrationTestCase):
+	"""With a separate portal, the page is for staff and points everyone else to the portal."""
+
+	def render_with_portal_conf(self, royce_portal_url=None, conf=None):
+		old = frappe.local.conf.get("royce_portal_url")
+		frappe.local.conf["royce_portal_url"] = royce_portal_url
+		try:
+			return render(conf or {})
+		finally:
+			frappe.local.conf["royce_portal_url"] = old
+
+	def test_no_portal_no_note(self):
+		values = self.render_with_portal_conf(None)
+		self.assertNotIn("royce-staff-login", values["body_class"])
+		self.assertNotIn("body_include", values)
+		self.assertNotIn("--royce-heading", values["colocated_css"])
+
+	def test_portal_from_the_portal_link(self):
+		values = self.render_with_portal_conf("https://portal.example.ac.ke/")
+		self.assertIn("royce-staff-login", values["body_class"])
+		self.assertIn('--royce-heading:"Staff sign-in"', values["colocated_css"])
+		self.assertIn('href="https://portal.example.ac.ke/"', values["body_include"])
+		self.assertIn("Everyone else signs in on the portal.", values["body_include"])
+
+	def test_own_note_and_address(self):
+		values = self.render_with_portal_conf(
+			None, {"portal_url": "https://campus.example.ac.ke", "portal_note": "Students <b>here</b>"}
+		)
+		self.assertIn('href="https://campus.example.ac.ke/"', values["body_include"])
+		self.assertIn("Students &lt;b&gt;here&lt;/b&gt;", values["body_include"])
+
+	def test_unsafe_address_is_ignored(self):
+		for bad in ('https://x.example/"><script>', "javascript:alert(1)", "ftp://x.example"):
+			values = self.render_with_portal_conf(bad)
+			self.assertNotIn("body_include", values, bad)
