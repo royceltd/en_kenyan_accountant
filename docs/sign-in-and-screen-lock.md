@@ -14,6 +14,8 @@ only staff sign in on this page:
 - the heading says **Staff sign-in**;
 - under the form, **Not staff?** sends everyone else to the portal, with a link to it.
 
+![The sign-in page of an organisation with a portal](images/staff-sign-in.png)
+
 Your engineer sets the portal's address and, if you want different wording, the note's text
 (`royce_login` in the site's configuration: `portal_url`, `portal_note`). A site whose ERP
 already knows its portal (`royce_portal_url`) shows the note without any extra setting.
@@ -31,6 +33,8 @@ When someone walks away from a shared desk, the ERP locks itself.
 - Reloading the page or opening another tab doesn't get past the lock. Unlocking in one tab
   unlocks them all.
 - Five wrong passwords log the user out. **Log out** on the lock does the same at once.
+
+![The locked screen](images/screen-lock.png)
 
 **Change the minutes:** **System Settings > Security > Idle Screen Lock (minutes)**. A new
 site starts at 15. **0** switches the lock off.
